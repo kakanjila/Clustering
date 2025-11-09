@@ -1,0 +1,75 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  db1:
+    image: mysql:8.0
+    container_name: db1
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: appdb
+    volumes:
+      - db1-data:/var/lib/mysql
+      - ./configs/db1:/etc/mysql/conf.d
+    networks:
+      - cluster
+
+  db2:
+    image: mysql:8.0
+    container_name: db2
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: appdb
+    volumes:
+      - db2-data:/var/lib/mysql
+      - ./configs/db2:/etc/mysql/conf.d
+    networks:
+      - cluster
+
+  haproxy_db:
+    image: haproxy:2.9
+    container_name: haproxy_db
+    volumes:
+      - ./haproxy/db.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "33062:3306"
+    depends_on:
+      - db1
+      - db2
+    networks:
+      - cluster
+
+  web1:
+    build: .
+    container_name: web1
+    networks:
+      - cluster
+      - proxy
+
+  web2:
+    build: .
+    container_name: web2
+    networks:
+      - cluster
+      - proxy
+
+  haproxy_web:
+    image: haproxy:2.9
+    container_name: haproxy_web
+    volumes:
+      - ./haproxy/web.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "8081:80"
+    depends_on:
+      - web1
+      - web2
+    networks:
+      - proxy
+
+volumes:
+  db1-data:
+  db2-data:
+
+networks:
+  cluster:
+  proxy:

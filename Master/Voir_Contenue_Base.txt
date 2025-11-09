@@ -1,0 +1,15 @@
+docker exec -it db1 mysql -uroot -proot
+USE appdb;
+SHOW TABLES;
+SELECT id, server, visit_time FROM visits ORDER BY id DESC LIMIT 3;
+
+
+docker exec -it db2 mysql -uroot -proot
+
+
+docker-compose down --remove-orphans
+docker rmi master_web1 master_web2 2>/dev/null || true
+docker builder prune -f
+docker-compose up -d --build --force-recreate 
+# 5. Lancez la config MySQL (réplication)
+./setup.sh
